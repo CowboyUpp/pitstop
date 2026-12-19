@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitstop Board</title>
+  <style>
+    :root { color-scheme: light; --bg:#eef1f6; --card:#fff; --line:#e6e9f0; --text:#1f2430; --muted:#7b8496; --accent:#4f46e5; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --green:#16a34a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 Arial, Helvetica, sans-serif; }
+    .shell { width: min(1180px, calc(100% - 24px)); margin: 18px auto 40px; background: var(--card); border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 8px 28px rgba(20,24,40,.06); overflow: hidden; }
+    .top { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+    h1 { margin: 0; font-size: 20px; }
+    .ver { font-size: 11px; color: #64748b; background: #f1f5f9; border-radius: 999px; padding: 2px 7px; font-weight: 700; }
+    .tabs { display: flex; gap: 8px; padding: 0 16px 12px; flex-wrap: wrap; }
+    .tab { border: 1px solid #e5e7eb; background: #fff; color: #374151; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .panel { display: none; padding: 0 16px 16px; }
+    .panel.active { display: block; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    input, select { font: inherit; color: var(--text); background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px; min-width: 140px; }
+    button { font: inherit; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .primary { background: var(--accent); color: #fff; }
+    .green { background: var(--green); color: #fff; }
+    .ghost { background: #fff; color: #374151; border-color: #e5e7eb; }
+    .count { margin-left: auto; color: var(--muted); background: #f3f4f6; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+    .stats { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+    .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .stat span { display: block; color: var(--muted); font-size: 11px; letter-spacing: .04em; font-weight: 700; }
+    .stat strong { display: block; margin-top: 4px; font-size: 20px; }
+    .bar { height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin: 8px 0 12px; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f0f2f6; font-size: 13px; }
+    th { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    tr:hover td { background: #fafbff; }
+    a { color: #2563eb; text-decoration: none; font-weight: 700; }
+    .pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 800; background: #fef3c7; color: #92400e; }
+    .pill.A { background:#fef3c7; color:#92400e; } .pill.B { background:#e0e7ff; color:#3730a3; } .pill.C { background:#dcfce7; color:#166534; }
+    .time { font-variant-numeric: tabular-nums; font-weight: 800; }
+    .skill { display: flex; align-items: center; gap: 8px; }
+    .skill b { height: 6px; width: 90px; background: #e5e7eb; border-radius: 999px; overflow: hidden; display: inline-block; }
+    .skill b i { display: block; height: 100%; background: #6366f1; }
+    .status { min-height: 18px; margin-top: 8px; font-weight: 700; font-size: 13px; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+    .help { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    @media (max-width: 800px) { .stats { grid-template-columns: 1fr 1fr; } .count { margin-left: 0; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top"><h1>Pitstop Board</h1><span class="ver">v1.2</span></div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="faction">Faction</button>
+      <button class="tab" data-tab="organized">Organized races</button>
+      <button class="tab" data-tab="laps">Lap records</button>
+    </nav>
+
+    <section class="panel active" id="faction">
+      <div class="toolbar">
+        <input id="driverSearch" placeholder="Search driver">
+        <button class="green" id="sync" type="button">Sync</button>
+        <span class="count" id="driverCount">0 drivers</span>
+      </div>
+      <div class="bar"><i id="syncBar"></i></div>
+      <div class="stats" id="factionStats"></div>
+      <div id="factionTable"></div>
+    </section>
+
+    <section class="panel" id="organized">
+      <p class="help">Faction organized races. Submitted here and listed separately from personal lap records.</p>
+      <form id="orgForm" class="toolbar">
+        <input id="orgRace" required placeholder="Race ID or link">
+        <button class="primary" type="submit">Submit organized race</button>
+      </form>
+      <div id="orgStatus" class="status"></div>
+      <div id="orgTable"></div>
+    </section>
+
+    <section class="panel" id="laps">
+      <p class="help">Individual lap records. A faster lap replaces the stored personal best.</p>
+      <form id="lapForm" class="toolbar">
+        <input id="lapRace" required placeholder="Race ID or link">
+        <select id="track"><option value="">All tracks</option></select>
+        <select id="carClass"><option value="">All classes</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+        <button class="primary" type="submit">Submit lap race</button>
+      </form>
+      <div id="lapStatus" class="status"></div>
+      <div id="lapTable"></div>
+    </section>
+  </div>
+  <script>
+    document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab).classList.add('active');
+    }));
+
+    let drivers = [];
+    let maxSkill = 1;
+
+    function n(value, digits = 0) { return Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits }); }
+    function lap(seconds) {
+      const v = Number(seconds);
+      if (!Number.isFinite(v) || v <= 0) return '—';
+      const m = Math.floor(v / 60);
+      return `${m}:${(v - m * 60).toFixed(3).padStart(6, '0')}`;
+    }
+    function setStatus(id, ok, text) {
+      const node = document.getElementById(id);
+      node.className = 'status ' + (ok ? 'ok' : 'bad');
+      node.textContent = text;
+    }
+
+    function renderFaction() {
+      const q = document.getElementById('driverSearch').value.trim().toLowerCase();
+      const list = drivers.filter(d => !q || d.name.toLowerCase().includes(q));
+      document.getElementById('driverCount').textContent = `${list.length} drivers`;
+      document.getElementById('factionTable').innerHTML = list.length ? `<table>
+        <thead><tr><th>#</th><th>Driver</th><th>Skill</th><th>Wins</th><th>Races</th><th>Win ratio</th><th>Points</th></tr></thead>
+        <tbody>${list.map((d, i) => `<tr>
+          <td>${i + 1}</td>
+          <td><a href="https://www.torn.com/profiles.php?XID=${d.player_id}" target="_blank" rel="noopener">${d.name}</a></td>
+          <td><span class="skill"><b><i style="width:${Math.max(4, (d.racing_skill / maxSkill) * 100)}%"></i></b> ${n(d.racing_skill, 2)}</span></td>
+          <td>${n(d.racing_wins)}</td>
+          <td>${n(d.races_entered)}</td>
+          <td>${n(d.win_ratio, 1)}%</td>
+          <td>${n(d.racing_points)}</td>
+        </tr>`).join('')}</tbody></table>` : '<p class="help">No drivers yet. Hit Sync.</p>';
+    }
+
+    async function loadFaction() {
+      const res = await fetch('/api/leaderboard');
+      const data = await res.json();
+      drivers = data.drivers || [];
+      maxSkill = Math.max(1, ...drivers.map(d => Number(d.racing_skill) || 0));
+      const avg = data.averages || {};
+      document.getElementById('factionStats').innerHTML = [
+        ['Drivers', n(avg.drivers)],
+        ['Avg skill', n(avg.skill, 2)],
+        ['Total wins', n(avg.wins)],
+        ['Total races', n(avg.races)],
+        ['Win ratio', `${n(avg.win_ratio, 1)}%`]
+      ].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('');
+      renderFaction();
+    }
+
+    async function syncFaction() {
+      const button = document.getElementById('sync');
+      const bar = document.getElementById('syncBar');
+      button.disabled = true;
+      let offset = 0;
+      let finished = false;
+      while (!finished) {
+        const res = await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ offset }) });
+        const data = await res.json();
+        if (!data.ok) { setStatus('orgStatus', false, data.error || 'Sync failed.'); break; }
+        offset = data.offset;
+        finished = data.finished;
+        bar.style.width = `${data.total ? (data.offset / data.total) * 100 : 0}%`;
+        document.getElementById('driverCount').textContent = data.message;
+      }
+      button.disabled = false;
+      await loadFaction();
+    }
+
+    async function loadLaps() {
+      const query = new URLSearchParams();
+      const track = document.getElementById('track').value;
+      const carClass = document.getElementById('carClass').value;
+      if (track) query.set('track', track);
+      if (carClass) query.set('class', carClass);
+      const res = await fetch(`/api/board?${query}`);
+      const data = await res.json();
+      const select = document.getElementById('track');
+      if (select.options.length === 1 && data.tracks) data.tracks.forEach(t => select.insertAdjacentHTML('beforeend', `<option value="${t.id}">${t.name}</option>`));
+      const rows = data.records || [];
+      document.getElementById('lapTable').innerHTML = rows.length ? `<table>
+        <thead><tr><th>#</th><th>Driver</th><th>Track</th><th>Class</th><th>Car</th><th>Best lap</th><th>Proof</th></tr></thead>
+        <tbody>${rows.map((row, i) => `<tr>
+          <td>${i + 1}</td><td>${row.driver_name}</td><td>${row.track}</td>
+          <td><span class="pill ${row.car_class}">${row.car_class}</span></td>
+          <td>${row.car_name || '—'}</td><td class="time">${lap(row.best_lap)}</td>
+          <td><a href="${row.raceUrl}" target="_blank" rel="noopener">Race ${row.race_id}</a></td>
+        </tr>`).join('')}</tbody></table>` : '<p class="help">No lap records yet.</p>';
+    }
+
+    async function submitRace(inputId, statusId, organized) {
+      const raceId = document.getElementById(inputId).value.trim();
+      document.getElementById(statusId).textContent = 'Checking race…';
+      const res = await fetch('/api/submit', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ raceId, organized })
+      });
+      const data = await res.json();
+      setStatus(statusId, !!data.ok, data.message || data.error || 'Done.');
+      if (data.ok) loadLaps();
+    }
+
+    document.getElementById('sync').addEventListener('click', syncFaction);
+    document.getElementById('driverSearch').addEventListener('input', renderFaction);
+    document.getElementById('lapForm').addEventListener('submit', event => { event.preventDefault(); submitRace('lapRace', 'lapStatus', false); });
+    document.getElementById('orgForm').addEventListener('submit', event => { event.preventDefault(); submitRace('orgRace', 'orgStatus', true); });
+    document.getElementById('track').addEventListener('change', loadLaps);
+    document.getElementById('carClass').addEventListener('change', loadLaps);
+    loadFaction();
+    loadLaps();
+  </script>
+</body>
+</html>
