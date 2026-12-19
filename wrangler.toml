@@ -1,0 +1,11 @@
+name = "pitstop-board"
+compatibility_date = "2026-12-18"
+pages_build_output_dir = "./public"
+
+[vars]
+ALLOWED_FACTION_ID = "8085"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pitstop-board"
+database_id = "472c842b-23bc-47c9-86c2-3a86d725a518"
